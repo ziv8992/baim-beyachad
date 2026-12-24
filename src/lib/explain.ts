@@ -64,7 +64,7 @@ export function codeExplanation(s: Suggestion, best: Suggestion, nameOf: NameOf)
 // ============ Checking text that Gemini wrote ============
 
 /** Words we never show: the system doesn't check these claims (see CLAUDE.md). */
-const FORBIDDEN = ["סופי", "מובטח", "מאומת", "מבטיח", "מחייב", "בוודאות", "100%"];
+const FORBIDDEN = ["סופי", "מובטח", "מאומת", "מבטיח", "מחייב", "בוודאות", "100%", "מושלם", "אידיאלי"];
 
 function dateNumbers(iso: string) {
   return [+iso.slice(0, 4), +iso.slice(5, 7), +iso.slice(8, 10)];

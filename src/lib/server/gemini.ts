@@ -15,9 +15,9 @@ let pausedUntil = 0;
 export async function askGeminiJson(prompt: string): Promise<unknown | null> {
   const key = process.env.GEMINI_API_KEY;
   if (!key || Date.now() < pausedUntil) return null;
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
-  try {
-    const res = await fetch(`${API}/${encodeURIComponent(model)}:generateContent`, {
+  const model = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+  const send = () =>
+    fetch(`${API}/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
@@ -26,6 +26,13 @@ export async function askGeminiJson(prompt: string): Promise<unknown | null> {
       }),
       signal: AbortSignal.timeout(10_000),
     });
+  try {
+    let res = await send();
+    // "High demand" (503) is usually brief: try once more.
+    if (res.status === 503 || res.status === 500) {
+      await new Promise((r) => setTimeout(r, 1000));
+      res = await send();
+    }
     if (res.status === 429) pausedUntil = Date.now() + 60_000;
     if (!res.ok) {
       console.warn(`Gemini: HTTP ${res.status}`);
