@@ -66,7 +66,6 @@ export type Database = {
           created_at: string;
           filled_at: string | null;
           id: string;
-          is_in: boolean;
           trip_id: string;
           user_id: string;
         };
@@ -76,7 +75,6 @@ export type Database = {
           created_at?: string;
           filled_at?: string | null;
           id?: string;
-          is_in?: boolean;
           trip_id: string;
           user_id: string;
         };
@@ -86,7 +84,6 @@ export type Database = {
           created_at?: string;
           filled_at?: string | null;
           id?: string;
-          is_in?: boolean;
           trip_id?: string;
           user_id?: string;
         };
@@ -148,6 +145,7 @@ export type Database = {
           flight_price: number;
           hotel_price: number;
           id: number;
+          is_test: boolean;
           price_checked_at: string;
           return_date: string;
         };
@@ -159,6 +157,7 @@ export type Database = {
           flight_price: number;
           hotel_price: number;
           id?: never;
+          is_test?: boolean;
           price_checked_at: string;
           return_date: string;
         };
@@ -170,6 +169,7 @@ export type Database = {
           flight_price?: number;
           hotel_price?: number;
           id?: never;
+          is_test?: boolean;
           price_checked_at?: string;
           return_date?: string;
         };
@@ -282,6 +282,52 @@ export type Database = {
           },
         ];
       };
+      votes: {
+        Row: {
+          is_in: boolean;
+          package_id: number;
+          trip_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          is_in?: boolean;
+          package_id: number;
+          trip_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          is_in?: boolean;
+          package_id?: number;
+          trip_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "votes_package_id_fkey";
+            columns: ["package_id"];
+            isOneToOne: false;
+            referencedRelation: "packages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "votes_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: false;
+            referencedRelation: "trips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "votes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -291,6 +337,10 @@ export type Database = {
       };
       save_my_constraints: {
         Args: { p_budget_max: number; p_budget_min: number; p_trip_id: string; p_windows: Json };
+        Returns: undefined;
+      };
+      set_my_vote: {
+        Args: { p_is_in: boolean; p_package_id: number; p_trip_id: string };
         Returns: undefined;
       };
       username_available: { Args: { p_username: string }; Returns: boolean };

@@ -10,6 +10,7 @@ import { Button, Card, FormError, Loading } from "@/components/ui";
 import { STATUS_LABEL } from "../MyTrips";
 import { ConstraintsForm } from "./ConstraintsForm";
 import { InvitePanel } from "./InvitePanel";
+import { SuggestionsBoard } from "./SuggestionsBoard";
 
 type Trip = {
   id: string;
@@ -148,6 +149,10 @@ export function TripView() {
   const isOrganizer = trip.organizer_id === profile.id;
   const me = members.find((m) => m.user_id === profile.id);
   const filledCount = members.filter((m) => m.filled_at).length;
+  // Changes when someone joins or saves constraints: the board rebuilds then.
+  const boardKey = members.map((m) => `${m.id}:${m.filled_at ?? ""}`).join(",");
+  const nameOf = (userId: string) => members.find((m) => m.user_id === userId)?.profile?.display_name ?? "";
+  const board = me && <SuggestionsBoard tripId={trip.id} myId={profile.id} dataKey={boardKey} nameOf={nameOf} />;
 
   return (
     <>
@@ -170,6 +175,9 @@ export function TripView() {
           </div>
         </Card>
       )}
+
+      {/* Board first once I've filled in; before that, the form comes first. */}
+      {me?.filled_at && <div className="mb-8">{board}</div>}
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr] lg:items-start">
         <div className="flex flex-col gap-6">
@@ -230,12 +238,13 @@ export function TripView() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-sm text-stone-500">לוח ההצעות יגיע בשלב הבא.</p>
           </Card>
         </div>
 
         {isOrganizer && <InvitePanel tripId={trip.id} tripName={trip.name} members={members} organizerId={profile.id} />}
       </div>
+
+      {me && !me.filled_at && <div className="mt-8">{board}</div>}
     </>
   );
 }
