@@ -35,6 +35,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .eq("id", session.user.id)
           .maybeSingle();
         profile = data;
+        // A saved session for an account that no longer exists: sign out locally.
+        if (!profile) {
+          await client.auth.signOut({ scope: "local" });
+          session = null;
+        }
       }
       if (!cancelled) setState({ loading: false, session, profile });
     }

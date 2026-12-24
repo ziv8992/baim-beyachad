@@ -61,35 +61,32 @@ export type Database = {
       };
       members: {
         Row: {
-          available_from: string | null;
-          available_to: string | null;
+          budget_max: number | null;
+          budget_min: number | null;
           created_at: string;
           filled_at: string | null;
           id: string;
           is_in: boolean;
-          max_budget: number | null;
           trip_id: string;
           user_id: string;
         };
         Insert: {
-          available_from?: string | null;
-          available_to?: string | null;
+          budget_max?: number | null;
+          budget_min?: number | null;
           created_at?: string;
           filled_at?: string | null;
           id?: string;
           is_in?: boolean;
-          max_budget?: number | null;
           trip_id: string;
           user_id: string;
         };
         Update: {
-          available_from?: string | null;
-          available_to?: string | null;
+          budget_max?: number | null;
+          budget_min?: number | null;
           created_at?: string;
           filled_at?: string | null;
           id?: string;
           is_in?: boolean;
-          max_budget?: number | null;
           trip_id?: string;
           user_id?: string;
         };
@@ -106,6 +103,38 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      member_windows: {
+        Row: {
+          created_at: string;
+          end_date: string;
+          id: string;
+          member_id: string;
+          start_date: string;
+        };
+        Insert: {
+          created_at?: string;
+          end_date: string;
+          id?: string;
+          member_id: string;
+          start_date: string;
+        };
+        Update: {
+          created_at?: string;
+          end_date?: string;
+          id?: string;
+          member_id?: string;
+          start_date?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "member_windows_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "members";
             referencedColumns: ["id"];
           },
         ];
@@ -259,6 +288,10 @@ export type Database = {
       respond_to_invitation: {
         Args: { p_accept: boolean; p_invitation_id: string };
         Returns: string;
+      };
+      save_my_constraints: {
+        Args: { p_budget_max: number; p_budget_min: number; p_trip_id: string; p_windows: Json };
+        Returns: undefined;
       };
       username_available: { Args: { p_username: string }; Returns: boolean };
     };

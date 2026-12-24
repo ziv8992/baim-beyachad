@@ -23,9 +23,9 @@ type Trip = {
 export type Member = {
   id: string;
   user_id: string;
-  available_from: string | null;
-  available_to: string | null;
-  max_budget: number | null;
+  budget_min: number | null;
+  budget_max: number | null;
+  windows: { start_date: string; end_date: string }[];
   filled_at: string | null;
   profile: { display_name: string; username: string } | null;
 };
@@ -33,10 +33,35 @@ export type Member = {
 async function fetchMembers(tripId: string): Promise<Member[]> {
   const { data } = await db()
     .from("members")
-    .select("id, user_id, available_from, available_to, max_budget, filled_at, profile:profiles!members_user_id_fkey(display_name, username)")
+    .select(
+      "id, user_id, budget_min, budget_max, filled_at, profile:profiles!members_user_id_fkey(display_name, username), windows:member_windows(start_date, end_date)",
+    )
     .eq("trip_id", tripId)
     .order("created_at");
-  return data ?? [];
+  // Windows in date order.
+  return (data ?? []).map((m) => ({
+    ...m,
+    windows: [...m.windows].sort((a, b) => a.start_date.localeCompare(b.start_date)),
+  }));
+}
+
+function budgetRange(m: Pick<Member, "budget_min" | "budget_max">) {
+  if (m.budget_min == null || m.budget_max == null) return "";
+  return m.budget_min === m.budget_max
+    ? formatShekels(m.budget_max)
+    : `${formatShekels(m.budget_min)}–${formatShekels(m.budget_max)}`;
+}
+
+function WindowList({ windows }: { windows: Member["windows"] }) {
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {windows.map((w) => (
+        <li key={w.start_date + w.end_date}>
+          {formatDate(w.start_date)} עד {formatDate(w.end_date)}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** Trip, members, and my pending invitation to it (if I was invited but haven't answered). */
@@ -152,17 +177,21 @@ export function TripView() {
             <Card className={me.filled_at ? "" : "border-2 border-emerald-600"}>
               <h2 className="mb-3 text-xl font-bold">התאריכים והתקציב שלי</h2>
               {me.filled_at && !editing ? (
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-stone-700">
-                    {formatDate(me.available_from!)} עד {formatDate(me.available_to!)} · עד {formatShekels(me.max_budget!)} לאדם
-                  </p>
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="text-stone-700">
+                    <WindowList windows={me.windows} />
+                    <p className="mt-2">{budgetRange(me)} לאדם</p>
+                  </div>
                   <Button variant="secondary" onClick={() => setEditing(true)}>עריכה</Button>
                 </div>
               ) : (
                 <ConstraintsForm
                   tripId={trip.id}
-                  userId={profile.id}
-                  initial={{ from: me.available_from, to: me.available_to, budget: me.max_budget }}
+                  initial={{
+                    windows: me.windows.map((w) => ({ start: w.start_date, end: w.end_date })),
+                    budgetMin: me.budget_min,
+                    budgetMax: me.budget_max,
+                  }}
                   onSaved={() => {
                     setEditing(false);
                     fetchMembers(trip.id).then(setMembers);
@@ -182,7 +211,7 @@ export function TripView() {
             </div>
             <ul className="divide-y divide-stone-100">
               {members.map((m) => (
-                <li key={m.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <li key={m.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between">
                   <span className="font-medium">
                     {m.profile?.display_name}
                     <span className="ms-2 text-sm text-stone-500" dir="ltr">@{m.profile?.username}</span>
@@ -191,9 +220,10 @@ export function TripView() {
                     )}
                   </span>
                   {m.filled_at ? (
-                    <span className="text-sm text-emerald-800">
-                      ✓ {formatDate(m.available_from!)}–{formatDate(m.available_to!)} · עד {formatShekels(m.max_budget!)}
-                    </span>
+                    <div className="text-sm text-emerald-800">
+                      <p>✓ {budgetRange(m)}</p>
+                      <WindowList windows={m.windows} />
+                    </div>
                   ) : (
                     <span className="text-sm text-amber-800">עוד לא מילא/ה</span>
                   )}
