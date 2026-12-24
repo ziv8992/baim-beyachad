@@ -26,9 +26,11 @@ export type IdeaHints = {
   destinations: string[]; // package destinations or countries that fit the idea
   months: number[]; // 1–12
   style: string | null; // e.g. "בטן-גב", shown as-is
+  nights: { min: number; max: number } | null; // preferred length, e.g. 2–3 for a weekend
+  unknownPlaces: string[]; // places the idea names that we have no packages for
 };
 
-export const NO_HINTS: IdeaHints = { destinations: [], months: [], style: null };
+export const NO_HINTS: IdeaHints = { destinations: [], months: [], style: null, nights: null, unknownPlaces: [] };
 
 export type OutReason = "dates" | "budget" | "both";
 
@@ -68,10 +70,16 @@ export function datesFit(pkg: MatchPackage, m: MatchMember) {
   return m.windows.some((w) => w.start <= pkg.depart_date && pkg.return_date <= w.end);
 }
 
+export const nightsOf = (pkg: Pick<MatchPackage, "depart_date" | "return_date">) => daysBetween(pkg.depart_date, pkg.return_date);
+
+export const matchesPlace = (pkg: Pick<MatchPackage, "destination" | "country">, place: string) =>
+  place === pkg.destination || place === pkg.country;
+
 export function ideaScore(pkg: MatchPackage, hints: IdeaHints) {
   let score = 0;
-  if (hints.destinations.some((d) => d === pkg.destination || d === pkg.country)) score += 2;
+  if (hints.destinations.some((d) => matchesPlace(pkg, d))) score += 2;
   if (hints.months.includes(+pkg.depart_date.slice(5, 7))) score += 1;
+  if (hints.nights && nightsOf(pkg) >= hints.nights.min && nightsOf(pkg) <= hints.nights.max) score += 1;
   return score;
 }
 

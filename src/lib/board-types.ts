@@ -24,5 +24,6 @@ export type Board = {
   filledCount: number;
   memberCount: number;
   idea: IdeaHints & { by: "ai" | "code" };
+  ideaNotes: string[]; // written by code: why a place or length from the idea is not the best one
   aiEnabled: boolean;
 };

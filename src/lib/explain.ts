@@ -2,7 +2,18 @@
 // - codeExplanation: written by code from the matching results (always correct).
 // - checkAiExplanation: checks text that Gemini wrote against the same data.
 // - ideaHintsFromText: reads destination and month from the trip's idea, without AI.
-import { daysBetween, type IdeaHints, type MatchMember, type MatchPackage, type Suggestion } from "./matching";
+import {
+  compareFits,
+  daysBetween,
+  fitPackage,
+  matchesPlace,
+  nightsOf,
+  type IdeaHints,
+  type MatchMember,
+  type MatchPackage,
+  type PackageFit,
+  type Suggestion,
+} from "./matching";
 
 export const formatShekels = (n: number) => `${new Intl.NumberFormat("he-IL").format(Math.round(n))} ₪`;
 
@@ -27,7 +38,7 @@ export const dateRange = (pkg: Pick<MatchPackage, "depart_date" | "return_date">
   `${shortDate(pkg.depart_date)}–${shortDate(pkg.return_date)}`;
 
 export function days(n: number) {
-  return n === 1 ? "יום" : n === 2 ? "יומיים" : `${n} ימים`;
+  return n === 1 ? "יום" : n === 2 ? "יומיים" : n === 7 ? "שבוע" : `${n} ימים`;
 }
 
 /** "דנה", "דנה ויוסי", "דנה, יוסי ורון". With a prefix (ל), on every name: "לדנה ולרון". */
@@ -78,7 +89,7 @@ export function codeExplanation(s: Suggestion, best: Suggestion, nameOf: NameOf)
 // ============ Checking text that Gemini wrote ============
 
 /** Words we never show: the system doesn't check these claims (see CLAUDE.md). */
-const FORBIDDEN = ["סופי", "מובטח", "מאומת", "מבטיח", "מחייב", "בוודאות", "100%", "מושלם", "אידיאלי"];
+const FORBIDDEN = ["סופי", "מובטח", "מאומת", "מבטיח", "מחייב", "בוודאות", "100%", "מושלם", "אידיאלי", "מעולה", "מצוין", "מצוינ", "מדהים"];
 
 function dateNumbers(iso: string) {
   return [+iso.slice(0, 4), +iso.slice(5, 7), +iso.slice(8, 10)];
@@ -145,18 +156,27 @@ export function checkAiExplanation(
 const MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
 
 /** Finds package destinations/countries and Hebrew month names in the idea text. */
+/** A weekend (סופ"ש) means a short trip: 2–3 nights. Read by code, not by AI. */
+const WEEKEND = /סופ["״]?ש|סוף[\s-]*שבוע|weekend/i;
+export const WEEKEND_NIGHTS = { min: 2, max: 3 };
+export const nightsFromText = (idea: string | null) => (idea && WEEKEND.test(idea) ? WEEKEND_NIGHTS : null);
+
 export function ideaHintsFromText(idea: string | null, packages: Pick<MatchPackage, "destination" | "country">[]): IdeaHints {
-  if (!idea) return { destinations: [], months: [], style: null };
+  if (!idea) return { destinations: [], months: [], style: null, nights: null, unknownPlaces: [] };
   const places = [...new Set(packages.flatMap((p) => [p.destination, p.country]))];
   const destinations = places.filter((p) => idea.includes(p));
   const months = MONTHS.flatMap((m, i) => (idea.includes(m) ? [i + 1] : []));
   // "מרץ" is also spelled "מרס".
   if (idea.includes("מרס") && !months.includes(3)) months.push(3);
-  return { destinations, months, style: null };
+  return { destinations, months, style: null, nights: nightsFromText(idea), unknownPlaces: [] };
 }
 
 /** Validates the idea hints Gemini returned. Anything unknown is dropped. */
-export function cleanAiHints(raw: unknown, packages: Pick<MatchPackage, "destination" | "country">[]): IdeaHints | null {
+export function cleanAiHints(
+  raw: unknown,
+  packages: Pick<MatchPackage, "destination" | "country">[],
+  idea: string,
+): IdeaHints | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const places = new Set(packages.flatMap((p) => [p.destination, p.country]));
@@ -170,5 +190,99 @@ export function cleanAiHints(raw: unknown, packages: Pick<MatchPackage, "destina
     typeof r.style === "string" && r.style.trim().length > 0 && r.style.trim().length <= 30 && !/[<>{}]/.test(r.style)
       ? r.style.trim()
       : null;
-  return { destinations, months, style };
+  // Places we have no packages for: kept only if the idea really says them, word for word.
+  const unknownPlaces = Array.isArray(r.other_places)
+    ? [
+        ...new Set(
+          r.other_places.filter(
+            (p): p is string =>
+              typeof p === "string" && p.trim().length >= 2 && p.trim().length <= 30 && !places.has(p.trim()) && idea.includes(p.trim()),
+          ),
+        ),
+      ].map((p) => p.trim()).slice(0, 3)
+    : [];
+  return { destinations, months, style, nights: nightsFromText(idea), unknownPlaces };
+}
+
+// ============ Why the idea did not win ============
+
+const nightsText = (n: { min: number; max: number }) => `${n.min}–${n.max} לילות`;
+
+/** Who a package leaves out, and why: "לא מסתדר לדנה בגלל התאריכים". */
+function outText(f: PackageFit, nameOf: NameOf) {
+  return (
+    ["dates", "budget", "both"] as const
+  )
+    .map((reason) => ({ reason, names: f.out.filter((o) => o.reason === reason).map((o) => nameOf(o.userId)) }))
+    .filter((g) => g.names.length > 0)
+    .map((g) => `${joinNames(g.names, "ל")} בגלל ${REASON_TEXT[g.reason]}`)
+    .join(", ו");
+}
+
+/** Why a group of packages (one place, or one length) lost to the best one. Facts from the matching only. */
+function whyNot(label: string, group: MatchPackage[], best: Suggestion, members: MatchMember[], hints: IdeaHints, nameOf: NameOf, none: string) {
+  if (group.length === 0) return `${label}: ${none}`;
+  const top = group.map((p) => fitPackage(p, members, hints)).sort(compareFits)[0];
+  if (top.fits.length === 0) {
+    const reasons = new Set(top.out.map((o) => o.reason));
+    const why = reasons.size === 1 && reasons.has("dates")
+      ? "אין חבילה בתאריכים שמישהו מכם פנוי בהם"
+      : reasons.size === 1 && reasons.has("budget")
+        ? "גם החבילה הכי זולה מעל התקציב של כולם"
+        : `אין חבילה שמסתדרת למישהו (${outText(top, nameOf)})`;
+    return `${label}: ${why}.`;
+  }
+  if (top.fits.length < best.fits.length) {
+    return `${label}: החבילה הכי טובה (${dateRange(top.pkg)}) מתאימה ל-${top.fits.length} מתוך ${members.length}, ו${best.pkg.destination} ל-${best.fits.length}. לא מסתדר ${outText(top, nameOf)}.`;
+  }
+  // Same number of friends: say which tie-breaker (see compareFits) put the best one first.
+  const edge =
+    best.ideaScore > top.ideaScore
+      ? "מתאימה יותר לשאר הרעיון (החודש או האורך)"
+      : best.inRange > top.inRange
+        ? "בתוך טווח התקציב של יותר חברים"
+        : best.pkg.price < top.pkg.price
+          ? `זולה יותר, בערך ב-${formatShekels(top.pkg.price - best.pkg.price)} לאדם`
+          : "יוצאת מוקדם יותר";
+  return `${label}: מתאים לאותו מספר חברים, אבל ${best.pkg.destination} ${edge}.`;
+}
+
+/**
+ * Short notes, written by code, for when the idea names a place or a length and the
+ * best suggestion is something else: "ברצלונה לא נכנסה: אין חבילה בתאריכים...".
+ */
+export function ideaNotes(
+  hints: IdeaHints,
+  best: Suggestion | undefined,
+  packages: MatchPackage[],
+  members: MatchMember[],
+  nameOf: NameOf,
+): string[] {
+  if (!best) return [];
+  const notes = hints.unknownPlaces.map((p) => `${p} לא נכנסה: אין לנו כרגע חבילות לשם.`);
+  if (!hints.destinations.some((d) => matchesPlace(best.pkg, d))) {
+    // A country is left out when the idea also names one of its cities (ברצלונה covers ספרד).
+    const places = hints.destinations.filter(
+      (d) => !hints.destinations.some((o) => o !== d && packages.some((p) => p.destination === o && p.country === d)),
+    );
+    for (const d of places.slice(0, 3)) {
+      notes.push(whyNot(`${d} לא נכנסה`, packages.filter((p) => matchesPlace(p, d)), best, members, hints, nameOf, "אין לנו כרגע חבילות לשם."));
+    }
+  }
+  const n = hints.nights;
+  if (n && (nightsOf(best.pkg) < n.min || nightsOf(best.pkg) > n.max)) {
+    const short = packages.filter((p) => nightsOf(p) >= n.min && nightsOf(p) <= n.max);
+    notes.push(
+      whyNot(
+        `טיול של ${nightsText(n)} לא נכנס`,
+        short,
+        best,
+        members,
+        hints,
+        nameOf,
+        `אין לנו כרגע חבילות של ${nightsText(n)}, אז מוצג טיול של ${nightsOf(best.pkg)} לילות.`,
+      ),
+    );
+  }
+  return notes;
 }

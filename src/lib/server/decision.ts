@@ -246,7 +246,7 @@ export async function buildDecision(client: Client, tripId: string, userId: stri
   };
 }
 
-const NO_IDEA = { destinations: [], months: [], style: null };
+const NO_IDEA = { destinations: [], months: [], style: null, nights: null, unknownPlaces: [] };
 
 function asMatch(p: Pick<PackageRow, "id" | "destination" | "country" | "depart_date" | "return_date" | "flight_price" | "hotel_price" | "price_checked_at" | "is_test">): MatchPackage {
   return {

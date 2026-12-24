@@ -103,7 +103,12 @@ export function SuggestionsBoard({ tripId, myId, dataKey, nameOf, isOrganizer }:
   if (board === null) return <FormError>לא הצלחנו לטעון את ההצעות. נסו לרענן את הדף.</FormError>;
 
   const [best, ...alternatives] = board.suggestions;
-  const idea = [...board.idea.destinations, ...board.idea.months.map((m) => MONTHS[m - 1]), board.idea.style].filter(Boolean);
+  const idea = [
+    ...board.idea.destinations,
+    ...board.idea.months.map((m) => MONTHS[m - 1]),
+    board.idea.style,
+    board.idea.nights && `${board.idea.nights.min}–${board.idea.nights.max} לילות`,
+  ].filter((h): h is string => Boolean(h));
 
   return (
     <section aria-labelledby="board-title" className="flex flex-col gap-4">
@@ -120,6 +125,16 @@ export function SuggestionsBoard({ tripId, myId, dataKey, nameOf, isOrganizer }:
             <Badge key={h} tone="violet">{h}</Badge>
           ))}
         </p>
+      )}
+      {board.ideaNotes.length > 0 && (
+        <ul className="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
+          {board.ideaNotes.map((n) => (
+            <li key={n} className="flex gap-2">
+              <span aria-hidden className="text-indigo-600">ⓘ</span>
+              {n}
+            </li>
+          ))}
+        </ul>
       )}
       <FormError>{error}</FormError>
 
