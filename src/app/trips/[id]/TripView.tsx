@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { formatDate, formatShekels } from "@/lib/validate";
 import { Button, Card, FormError, Loading } from "@/components/ui";
+import { AvailabilityChart } from "@/components/AvailabilityChart";
 import { STATUS_LABEL } from "../MyTrips";
 import { ConstraintsForm } from "./ConstraintsForm";
 import { InvitePanel } from "./InvitePanel";
@@ -239,6 +240,19 @@ export function TripView() {
               ))}
             </ul>
           </Card>
+
+          {filledCount > 0 && (
+            <Card>
+              <h2 className="mb-3 text-xl font-bold">מתי כולם פנויים</h2>
+              <AvailabilityChart
+                rows={members.map((m) => ({
+                  id: m.id,
+                  name: m.profile?.display_name ?? "",
+                  windows: m.windows.map((w) => ({ start: w.start_date, end: w.end_date })),
+                }))}
+              />
+            </Card>
+          )}
         </div>
 
         {isOrganizer && <InvitePanel tripId={trip.id} tripName={trip.name} members={members} organizerId={profile.id} />}

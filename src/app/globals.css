@@ -16,3 +16,69 @@ body {
   color: var(--foreground);
   font-family: var(--font-heebo), system-ui, sans-serif;
 }
+
+/* Date picker (react-day-picker): site colors, and day cells that fit a phone. */
+.date-range-panel .rdp-root {
+  --rdp-accent-color: #047857;
+  --rdp-accent-background-color: #d1fae5;
+  --rdp-day-width: 40px;
+  --rdp-day-height: 40px;
+  --rdp-day_button-width: 38px;
+  --rdp-day_button-height: 38px;
+}
+@media (min-width: 640px) {
+  .date-range-panel .rdp-root {
+    --rdp-day-width: 44px;
+    --rdp-day-height: 44px;
+    --rdp-day_button-width: 42px;
+    --rdp-day_button-height: 42px;
+  }
+}
+
+/* Budget slider: two range inputs on one track; only the handles take clicks. */
+.budget-slider input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.budget-slider input[type="range"]::-webkit-slider-runnable-track {
+  background: transparent;
+}
+.budget-slider input[type="range"]::-moz-range-track {
+  background: transparent;
+}
+.budget-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 3px solid #047857;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  cursor: grab;
+}
+.budget-slider input[type="range"]::-moz-range-thumb {
+  pointer-events: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 3px solid #047857;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  cursor: grab;
+}
+.budget-slider input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid #6ee7b7;
+  outline-offset: 2px;
+}
+.budget-slider input[type="range"]:focus-visible::-moz-range-thumb {
+  outline: 3px solid #6ee7b7;
+  outline-offset: 2px;
+}
