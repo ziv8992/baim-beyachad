@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Board, BoardSuggestion } from "../board-types";
 import type { Database } from "../database.types";
-import { checkAiExplanation, cleanAiHints, codeExplanation, dateRange, ideaHintsFromText } from "../explain";
+import { checkAiExplanation, cleanAiHints, codeExplanation, dateRange, ideaHintsFromText, israelDate } from "../explain";
 import { buildSuggestions, daysBetween, type IdeaHints, type MatchMember, type MatchPackage, type Suggestion } from "../matching";
 import { askGeminiJson, geminiEnabled, SmallCache } from "./gemini";
 
@@ -108,7 +108,11 @@ export async function buildBoard(client: SupabaseClient<Database>, tripId: strin
       .select("user_id, budget_min, budget_max, filled_at, profile:profiles!members_user_id_fkey(display_name), windows:member_windows(start_date, end_date)")
       .eq("trip_id", tripId)
       .order("created_at"),
-    client.from("packages").select("id, destination, country, depart_date, return_date, flight_price, hotel_price, price_checked_at, is_test"),
+    // Only packages that have not departed yet.
+    client
+      .from("packages")
+      .select("id, destination, country, depart_date, return_date, flight_price, hotel_price, price_checked_at, is_test")
+      .gte("depart_date", israelDate(new Date().toISOString())),
   ]);
   const rows = memberRows ?? [];
   if (!rows.some((m) => m.user_id === userId)) return { status: 403, error: "not a member" };
@@ -129,9 +133,10 @@ export async function buildBoard(client: SupabaseClient<Database>, tripId: strin
     depart_date: p.depart_date,
     return_date: p.return_date,
     price: Number(p.flight_price) + Number(p.hotel_price),
-    price_checked_at: p.price_checked_at,
+    price_checked_at: israelDate(p.price_checked_at),
     is_test: p.is_test,
   }));
+  const checkedAt = new Map((packageRows ?? []).map((p) => [p.id, p.price_checked_at]));
 
   const idea = await readIdea(trip.initial_idea, packages);
   const suggestions = buildSuggestions(packages, members, idea);
@@ -152,7 +157,7 @@ export async function buildBoard(client: SupabaseClient<Database>, tripId: strin
       departDate: s.pkg.depart_date,
       returnDate: s.pkg.return_date,
       price: s.pkg.price,
-      priceCheckedAt: s.pkg.price_checked_at,
+      priceCheckedAt: checkedAt.get(s.pkg.id) ?? s.pkg.price_checked_at,
       isTest: s.pkg.is_test,
       kind: s.kind,
       fits: s.fits,

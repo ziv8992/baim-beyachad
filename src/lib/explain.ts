@@ -9,6 +9,20 @@ export const formatShekels = (n: number) => `${new Intl.NumberFormat("he-IL").fo
 /** "1.5" style short date, from YYYY-MM-DD. */
 export const shortDate = (iso: string) => `${+iso.slice(8, 10)}.${+iso.slice(5, 7)}`;
 
+// Check times are stored in UTC; people read them in Israel time.
+const IL = "Asia/Jerusalem";
+/** YYYY-MM-DD in Israel, from a timestamp (or a plain date). */
+export function israelDate(iso: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: IL, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+}
+/** HH:MM in Israel. */
+export function israelTime(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: IL, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+}
+/** "24.12 בשעה 14:05" */
+export const checkedAtText = (iso: string) => `${shortDate(israelDate(iso))} בשעה ${israelTime(iso)}`;
+
 export const dateRange = (pkg: Pick<MatchPackage, "depart_date" | "return_date">) =>
   `${shortDate(pkg.depart_date)}–${shortDate(pkg.return_date)}`;
 

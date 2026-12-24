@@ -142,6 +142,12 @@ export type Database = {
           created_at: string;
           depart_date: string;
           destination: string;
+          destination_code: string | null;
+          flight_link: string | null;
+          hotel_link: string | null;
+          hotel_name: string | null;
+          hotel_rating: number | null;
+          hotel_token: string | null;
           flight_price: number;
           hotel_price: number;
           id: number;
@@ -154,6 +160,12 @@ export type Database = {
           created_at?: string;
           depart_date: string;
           destination: string;
+          destination_code?: string | null;
+          flight_link?: string | null;
+          hotel_link?: string | null;
+          hotel_name?: string | null;
+          hotel_rating?: number | null;
+          hotel_token?: string | null;
           flight_price: number;
           hotel_price: number;
           id?: never;
@@ -166,6 +178,12 @@ export type Database = {
           created_at?: string;
           depart_date?: string;
           destination?: string;
+          destination_code?: string | null;
+          flight_link?: string | null;
+          hotel_link?: string | null;
+          hotel_name?: string | null;
+          hotel_rating?: number | null;
+          hotel_token?: string | null;
           flight_price?: number;
           hotel_price?: number;
           id?: never;
@@ -202,6 +220,12 @@ export type Database = {
           created_at: string;
           explanation: string | null;
           id: string;
+          check_status: string | null;
+          flight_booking_url: string | null;
+          flight_info: Json | null;
+          hotel_booking_url: string | null;
+          live_flight_price: number | null;
+          live_hotel_price: number | null;
           live_price: number | null;
           live_price_checked_at: string | null;
           matching_count: number;
@@ -213,6 +237,12 @@ export type Database = {
           created_at?: string;
           explanation?: string | null;
           id?: string;
+          check_status?: string | null;
+          flight_booking_url?: string | null;
+          flight_info?: Json | null;
+          hotel_booking_url?: string | null;
+          live_flight_price?: number | null;
+          live_hotel_price?: number | null;
           live_price?: number | null;
           live_price_checked_at?: string | null;
           matching_count: number;
@@ -224,6 +254,12 @@ export type Database = {
           created_at?: string;
           explanation?: string | null;
           id?: string;
+          check_status?: string | null;
+          flight_booking_url?: string | null;
+          flight_info?: Json | null;
+          hotel_booking_url?: string | null;
+          live_flight_price?: number | null;
+          live_hotel_price?: number | null;
           live_price?: number | null;
           live_price_checked_at?: string | null;
           matching_count?: number;
@@ -249,6 +285,8 @@ export type Database = {
       };
       trips: {
         Row: {
+          chosen_at: string | null;
+          chosen_package_id: number | null;
           created_at: string;
           id: string;
           initial_idea: string | null;
@@ -257,6 +295,8 @@ export type Database = {
           status: string;
         };
         Insert: {
+          chosen_at?: string | null;
+          chosen_package_id?: number | null;
           created_at?: string;
           id?: string;
           initial_idea?: string | null;
@@ -265,6 +305,8 @@ export type Database = {
           status?: string;
         };
         Update: {
+          chosen_at?: string | null;
+          chosen_package_id?: number | null;
           created_at?: string;
           id?: string;
           initial_idea?: string | null;
@@ -273,6 +315,13 @@ export type Database = {
           status?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "trips_chosen_package_id_fkey";
+            columns: ["chosen_package_id"];
+            isOneToOne: false;
+            referencedRelation: "packages";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "trips_organizer_id_fkey";
             columns: ["organizer_id"];
@@ -331,6 +380,10 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      choose_package: {
+        Args: { p_package_id: number | null; p_trip_id: string };
+        Returns: undefined;
+      };
       respond_to_invitation: {
         Args: { p_accept: boolean; p_invitation_id: string };
         Returns: string;
@@ -343,6 +396,16 @@ export type Database = {
         Args: { p_is_in: boolean; p_package_id: number; p_trip_id: string };
         Returns: undefined;
       };
+      server_cleanup_packages: { Args: { p_secret: string }; Returns: Json };
+      server_count_requests: {
+        Args: { p_add: number; p_period: string; p_provider: string; p_secret: string };
+        Returns: number;
+      };
+      server_save_live_check: {
+        Args: { p_check: Json; p_package_id: number; p_secret: string; p_trip_id: string };
+        Returns: undefined;
+      };
+      server_upsert_packages: { Args: { p_rows: Json; p_secret: string }; Returns: number };
       username_available: { Args: { p_username: string }; Returns: boolean };
     };
     Enums: { [_ in never]: never };

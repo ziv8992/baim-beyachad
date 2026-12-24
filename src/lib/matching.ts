@@ -9,7 +9,7 @@ export type MatchPackage = {
   depart_date: string; // YYYY-MM-DD
   return_date: string;
   price: number;
-  price_checked_at: string; // YYYY-MM-DD
+  price_checked_at: string; // YYYY-MM-DD, in Israel
   is_test: boolean;
 };
 

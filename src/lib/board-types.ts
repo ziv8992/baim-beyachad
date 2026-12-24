@@ -8,7 +8,7 @@ export type BoardSuggestion = {
   departDate: string;
   returnDate: string;
   price: number; // per person, flight + hotel, from the packages table
-  priceCheckedAt: string;
+  priceCheckedAt: string; // timestamp (UTC)
   isTest: boolean;
   kind: "best" | "alternative";
   fits: string[]; // userIds

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { formatDate, formatShekels } from "@/lib/validate";
+import { shortDate } from "@/lib/explain";
 import { Button, Card, FormError, Loading } from "@/components/ui";
 import { AvailabilityChart } from "@/components/AvailabilityChart";
 import { STATUS_LABEL } from "../MyTrips";
@@ -20,6 +21,8 @@ type Trip = {
   status: string;
   organizer_id: string;
   organizer: { display_name: string } | null;
+  chosen_package_id: number | null;
+  chosen: { destination: string; country: string; depart_date: string; return_date: string } | null;
 };
 
 export type Member = {
@@ -71,7 +74,9 @@ async function fetchTripPage(tripId: string, userId: string) {
   const client = db();
   const { data: trip } = await client
     .from("trips")
-    .select("id, name, initial_idea, status, organizer_id, organizer:profiles!trips_organizer_id_fkey(display_name)")
+    .select(
+      "id, name, initial_idea, status, organizer_id, chosen_package_id, organizer:profiles!trips_organizer_id_fkey(display_name), chosen:packages!trips_chosen_package_id_fkey(destination, country, depart_date, return_date)",
+    )
     .eq("id", tripId)
     .maybeSingle();
   if (!trip) return { trip: null, members: [], invitationId: null };
@@ -110,6 +115,18 @@ export function TripView() {
       active = false;
     };
   }, [id, userId, reloadKey]);
+
+  // Realtime: the organizer chooses a package -> show it.
+  useEffect(() => {
+    const client = db();
+    const channel = client
+      .channel(`trip-row-${id}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "trips", filter: `id=eq.${id}` }, () => setReloadKey((k) => k + 1))
+      .subscribe();
+    return () => {
+      client.removeChannel(channel);
+    };
+  }, [id]);
 
   // Realtime: someone joins or fills in -> reload the list.
   useEffect(() => {
@@ -153,7 +170,9 @@ export function TripView() {
   // Changes when someone joins or saves constraints: the board rebuilds then.
   const boardKey = members.map((m) => `${m.id}:${m.filled_at ?? ""}`).join(",");
   const nameOf = (userId: string) => members.find((m) => m.user_id === userId)?.profile?.display_name ?? "";
-  const board = me && <SuggestionsBoard tripId={trip.id} myId={profile.id} dataKey={boardKey} nameOf={nameOf} />;
+  const board = me && (
+    <SuggestionsBoard tripId={trip.id} myId={profile.id} dataKey={boardKey} nameOf={nameOf} isOrganizer={isOrganizer} />
+  );
 
   return (
     <>
@@ -166,6 +185,21 @@ export function TripView() {
       </header>
 
       <FormError>{error}</FormError>
+
+      {me && trip.chosen && (
+        <Card className="mb-6 border-2 border-emerald-600 bg-emerald-50">
+          <p className="text-sm font-semibold text-emerald-900">החבורה בחרה</p>
+          <p className="mt-1 text-2xl font-bold">
+            {trip.chosen.destination}, {trip.chosen.country} · {shortDate(trip.chosen.depart_date)}–{shortDate(trip.chosen.return_date)}
+          </p>
+          <Link
+            href={`/trips/${trip.id}/decision`}
+            className="mt-3 inline-flex min-h-12 items-center justify-center rounded-full bg-emerald-700 px-6 font-semibold text-white hover:bg-emerald-800"
+          >
+            למסך ההחלטה: מחיר עדכני והזמנה
+          </Link>
+        </Card>
+      )}
 
       {!me && myInvitationId && (
         <Card className="mb-6 border-amber-300 bg-amber-50">

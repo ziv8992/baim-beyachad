@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import type { BoardSuggestion } from "@/lib/board-types";
 import { daysBetween } from "@/lib/matching";
-import { formatShekels, joinNames, shortDate } from "@/lib/explain";
+import { checkedAtText, formatShekels, joinNames, shortDate } from "@/lib/explain";
 
 type Tone = "green" | "amber" | "stone" | "violet";
 
@@ -32,7 +32,7 @@ export function PriceTag({ price, checkedAt, isTest }: { price: number; checkedA
   return (
     <p className="text-stone-700">
       בערך <span className="text-xl font-bold">{formatShekels(price)}</span> לאדם, טיסה ומלון
-      <span className="block text-sm text-stone-500">נבדק ב-{shortDate(checkedAt)}. המחיר המחייב יופיע באתר ההזמנה</span>
+      <span className="block text-sm text-stone-500">מחיר מהטבלה, נבדק ב-{checkedAtText(checkedAt)}. המחיר המחייב יופיע באתר ההזמנה</span>
     </p>
   );
 }
@@ -78,9 +78,11 @@ type CardProps = {
   myId: string;
   onToggle: () => void;
   busy?: boolean;
+  /** The organizer's "choose this one" (to the decision screen). */
+  onChoose?: () => void;
 };
 
-export function SuggestionCard({ s, filledCount, nameOf, inIds, myId, onToggle, busy }: CardProps) {
+export function SuggestionCard({ s, filledCount, nameOf, inIds, myId, onToggle, busy, onChoose }: CardProps) {
   const best = s.kind === "best";
   const nights = daysBetween(s.departDate, s.returnDate);
   return (
@@ -131,6 +133,16 @@ export function SuggestionCard({ s, filledCount, nameOf, inIds, myId, onToggle, 
         <PeopleLine label="בפנים:" names={inIds.map(nameOf)} tone="green" />
         <InButton pressed={inIds.includes(myId)} count={inIds.length} onClick={onToggle} disabled={busy} />
       </div>
+      {onChoose && (
+        <button
+          type="button"
+          onClick={onChoose}
+          disabled={busy}
+          className="min-h-12 rounded-full bg-stone-900 px-6 font-semibold text-white transition hover:bg-stone-800 disabled:opacity-50"
+        >
+          בוחרים את זו
+        </button>
+      )}
     </article>
   );
 }

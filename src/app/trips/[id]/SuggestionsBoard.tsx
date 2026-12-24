@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Board } from "@/lib/board-types";
 import { db } from "@/lib/supabase";
@@ -31,13 +32,16 @@ type Props = {
   /** Changes whenever someone joins or saves their constraints, to rebuild the board. */
   dataKey: string;
   nameOf: (userId: string) => string;
+  /** Only the organizer chooses the package. */
+  isOrganizer: boolean;
 };
 
 /**
  * The shared suggestions board. Live: it rebuilds when constraints change
  * (dataKey), and "I'm in" counts update through Supabase Realtime.
  */
-export function SuggestionsBoard({ tripId, myId, dataKey, nameOf }: Props) {
+export function SuggestionsBoard({ tripId, myId, dataKey, nameOf, isOrganizer }: Props) {
+  const router = useRouter();
   const [board, setBoard] = useState<Board | null | undefined>(undefined);
   const [votes, setVotes] = useState<Record<number, string[]>>({});
   const [busy, setBusy] = useState<number | null>(null);
@@ -86,6 +90,15 @@ export function SuggestionsBoard({ tripId, myId, dataKey, nameOf }: Props) {
     setBusy(null);
   }
 
+  async function choose(packageId: number) {
+    setBusy(packageId);
+    setError("");
+    const { error } = await db().rpc("choose_package", { p_trip_id: tripId, p_package_id: packageId });
+    setBusy(null);
+    if (error) setError("לא הצלחנו לבחור את החבילה. נסו שוב.");
+    else router.push(`/trips/${tripId}/decision`);
+  }
+
   if (board === undefined) return <Card><Loading /></Card>;
   if (board === null) return <FormError>לא הצלחנו לטעון את ההצעות. נסו לרענן את הדף.</FormError>;
 
@@ -128,6 +141,7 @@ export function SuggestionsBoard({ tripId, myId, dataKey, nameOf }: Props) {
             myId={myId}
             onToggle={() => toggle(best.packageId)}
             busy={busy === best.packageId}
+            onChoose={isOrganizer ? () => choose(best.packageId) : undefined}
           />
           {alternatives.length > 0 && (
             <>
@@ -143,6 +157,7 @@ export function SuggestionsBoard({ tripId, myId, dataKey, nameOf }: Props) {
                     myId={myId}
                     onToggle={() => toggle(s.packageId)}
                     busy={busy === s.packageId}
+                    onChoose={isOrganizer ? () => choose(s.packageId) : undefined}
                   />
                 ))}
               </div>
