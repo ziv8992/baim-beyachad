@@ -37,7 +37,7 @@ export function NewTripForm() {
 
   return (
     <>
-      <PageTitle>פותחים טיול</PageTitle>
+      <PageTitle sub="אחרי זה מזמינים את החברים, וכל אחד ממלא מתי הוא יכול וכמה הוא מוכן להוציא.">פותחים טיול</PageTitle>
       <Card>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <Field id="name" label="שם הטיול" placeholder="למשל: טיול סוף סמסטר"
@@ -47,7 +47,7 @@ export function NewTripForm() {
             value={idea} onChange={(e) => { setIdea(e.target.value); setErrors((er) => ({ ...er, idea: undefined })); }}
             error={errors.idea} />
           <FormError>{formError}</FormError>
-          <Button type="submit" disabled={busy}>{busy ? "פותחים…" : "פותחים את הטיול"}</Button>
+          <Button type="submit" disabled={busy} className="mt-2">{busy ? "פותחים…" : "✈ פותחים את הטיול"}</Button>
         </form>
       </Card>
     </>

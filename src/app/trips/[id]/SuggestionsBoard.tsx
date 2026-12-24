@@ -108,13 +108,13 @@ export function SuggestionsBoard({ tripId, myId, dataKey, nameOf, isOrganizer }:
   return (
     <section aria-labelledby="board-title" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-        <h2 id="board-title" className="text-2xl font-bold">הצעות לטיול</h2>
-        <p className="text-stone-600">
+        <h2 id="board-title" className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">הצעות לטיול</h2>
+        <p className="text-slate-600">
           לפי {board.filledCount} מתוך {board.memberCount} שמילאו
         </p>
       </div>
       {idea.length > 0 && (
-        <p className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
           מסודר גם לפי הרעיון:
           {idea.map((h) => (
             <Badge key={h} tone="violet">{h}</Badge>
@@ -124,10 +124,10 @@ export function SuggestionsBoard({ tripId, myId, dataKey, nameOf, isOrganizer }:
       <FormError>{error}</FormError>
 
       {board.filledCount === 0 ? (
-        <Card><p className="text-stone-700">ההצעות יופיעו אחרי שמישהו ימלא תאריכים ותקציב.</p></Card>
+        <Card tone="brand"><p className="text-slate-700">ההצעות יופיעו אחרי שמישהו ימלא תאריכים ותקציב.</p></Card>
       ) : !best ? (
         <Card>
-          <p className="text-stone-700">
+          <p className="text-slate-700">
             אין עדיין חבילה שמתאימה למישהו מהחברים. אפשר להוסיף חלונות תאריכים או להגדיל את התקציב.
           </p>
         </Card>
@@ -145,7 +145,7 @@ export function SuggestionsBoard({ tripId, myId, dataKey, nameOf, isOrganizer }:
           />
           {alternatives.length > 0 && (
             <>
-              <h3 className="mt-2 text-lg font-bold">חלופות</h3>
+              <h3 className="mt-4 text-xl font-bold text-slate-900">חלופות</h3>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {alternatives.map((s) => (
                   <SuggestionCard

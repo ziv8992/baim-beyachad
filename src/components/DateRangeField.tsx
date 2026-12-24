@@ -60,23 +60,23 @@ export function DateRangeField({ id, label, value, onChange, minDate, errors = {
         aria-invalid={errorText.length > 0 || undefined}
         aria-describedby={errorText.length ? errorId : undefined}
         onClick={() => setOpen((o) => !o)}
-        className={`flex min-h-12 items-center justify-between gap-2 rounded-xl border bg-white px-3 text-start text-base outline-none focus:ring-2 focus:ring-emerald-600 ${
-          errorText.length ? "border-red-600" : "border-stone-300"
-        } ${value.start ? "text-stone-900" : "text-stone-500"}`}
+        className={`flex min-h-12 items-center justify-between gap-2 rounded-2xl border bg-white px-4 text-start text-base outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 ${
+          errorText.length ? "border-red-600" : "border-slate-300"
+        } ${value.start ? "text-slate-900" : "text-slate-500"}`}
       >
         <span dir="auto">{summary}</span>
-        <span aria-hidden className="text-stone-500">{open ? "▴" : "▾"}</span>
+        <span aria-hidden className="text-slate-500">{open ? "▴" : "▾"}</span>
       </button>
 
       {open && (
         <div
           id={`${id}-calendar`}
-          className="date-range-panel self-start rounded-xl border border-stone-200 bg-white p-2"
+          className="date-range-panel self-start rounded-xl border border-slate-200 bg-white p-2"
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
           }}
         >
-          <p className="px-2 pt-1 text-sm text-stone-600">
+          <p className="px-2 pt-1 text-sm text-slate-600">
             {value.start && !value.end ? "עכשיו בחרו את תאריך הסיום" : "בחרו תאריך התחלה ואז תאריך סיום"}
           </p>
           <DayPicker

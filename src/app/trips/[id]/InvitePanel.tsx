@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { db } from "@/lib/supabase";
-import { Button, Card, Field, FormError } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
+import { Avatar, Button, buttonClass, Card, CardTitle, Field, FormError } from "@/components/ui";
 import type { Member } from "./TripView";
 
 type Profile = { id: string; username: string; display_name: string };
@@ -93,27 +94,30 @@ export function InvitePanel({ tripId, tripName, members, organizerId }: {
 
   function whatsappHref() {
     const signUp = `${window.location.origin}/login?mode=signup`;
-    const text = `היי! אני מארגנ/ת טיול "${tripName}" באתר באים ביחד. נרשמים כאן: ${signUp}\nאחרי ההרשמה שלחו לי את שם המשתמש שלכם, ואזמין אתכם לטיול.`;
+    const text = `היי! אני מארגנ/ת טיול "${tripName}" באתר ${BRAND.name}. נרשמים כאן: ${signUp}\nאחרי ההרשמה שלחו לי את שם המשתמש שלכם, ואזמין אתכם לטיול.`;
     return `https://wa.me/?text=${encodeURIComponent(text)}`;
   }
 
   return (
     <Card>
-      <h2 className="mb-4 text-xl font-bold">הזמנת חברים</h2>
+      <CardTitle>הזמנת חברים</CardTitle>
       <Field id="invite-search" label="חיפוש לפי שם משתמש או שם" placeholder="למשל: dana" autoComplete="off"
         value={query} onChange={(e) => setQuery(e.target.value)} />
 
       {results.length > 0 && (
-        <ul className="mt-3 divide-y divide-stone-100 rounded-xl border border-stone-200">
+        <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200">
           {results.map((p) => {
             const already = memberIds.has(p.id) ? "כבר בטיול" : invitedIds.has(p.id) ? "כבר הוזמנ/ה" : null;
             return (
               <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                <span>
-                  {p.display_name} <span className="text-sm text-stone-500" dir="ltr">@{p.username}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <Avatar id={p.id} name={p.display_name} size="sm" />
+                  <span className="truncate">
+                    {p.display_name} <span className="text-sm text-slate-500" dir="ltr">@{p.username}</span>
+                  </span>
                 </span>
                 {already ? (
-                  <span className="text-sm text-stone-500">{already}</span>
+                  <span className="text-sm text-slate-500">{already}</span>
                 ) : (
                   <Button className="min-h-10 px-4 text-sm" onClick={() => invite(p)}>הזמנה</Button>
                 )}
@@ -123,26 +127,27 @@ export function InvitePanel({ tripId, tripName, members, organizerId }: {
         </ul>
       )}
       {searched && results.length === 0 && (
-        <p className="mt-3 text-sm text-stone-600">לא מצאנו משתמש כזה. אולי עוד אין לו/ה חשבון? אפשר להזמין בוואטסאפ.</p>
+        <p className="mt-3 text-sm text-slate-600">לא מצאנו משתמש כזה. אולי עוד אין לו/ה חשבון? אפשר להזמין בוואטסאפ.</p>
       )}
       <div className="mt-3">
         <FormError>{error}</FormError>
       </div>
 
       <a href={whatsappHref()} target="_blank" rel="noopener noreferrer"
-        className="mt-4 flex min-h-12 items-center justify-center rounded-full bg-[#25D366] px-6 font-semibold text-white hover:brightness-95">
+        className={buttonClass("success", "mt-4 w-full")}>
         הזמן בוואטסאפ (למי שאין חשבון)
       </a>
 
       {invitations.length > 0 && (
         <>
-          <h3 className="mb-2 mt-6 font-semibold">הזמנות שנשלחו</h3>
-          <ul className="divide-y divide-stone-100">
+          <h3 className="mb-2 mt-6 font-bold text-slate-900">הזמנות שנשלחו</h3>
+          <ul className="divide-y divide-slate-100">
             {invitations.map((inv) => (
               <li key={inv.id} className="flex items-center justify-between gap-3 py-2">
-                <span>
+                <span className="flex items-center gap-2">
+                  <Avatar name={inv.profile?.display_name ?? ""} size="sm" />
                   {inv.profile?.display_name}
-                  <span className="ms-2 text-sm text-stone-500">{STATUS[inv.status] ?? inv.status}</span>
+                  <span className="text-sm text-slate-500">{STATUS[inv.status] ?? inv.status}</span>
                 </span>
                 <button type="button" onClick={() => cancel(inv)} className="min-h-10 text-sm text-red-700 hover:underline">
                   {inv.status === "pending" ? "ביטול" : "הסרה"}

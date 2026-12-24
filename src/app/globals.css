@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fafaf7;
-  --foreground: #1c1917;
+  /* Brand: indigo #6366F1 (main), cyan #06B6D4 (accent), emerald #10B981 (confirmations), #0F172A (text). */
+  --background: #f8fafc;
+  --foreground: #0f172a;
 }
 
 @theme inline {
@@ -12,15 +13,19 @@
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(60rem 30rem at 100% -10%, rgb(99 102 241 / 0.08), transparent 60%),
+    radial-gradient(50rem 30rem at 0% 0%, rgb(6 182 212 / 0.07), transparent 60%),
+    var(--background);
+  background-repeat: no-repeat;
   color: var(--foreground);
   font-family: var(--font-heebo), system-ui, sans-serif;
 }
 
 /* Date picker (react-day-picker): site colors, and day cells that fit a phone. */
 .date-range-panel .rdp-root {
-  --rdp-accent-color: #047857;
-  --rdp-accent-background-color: #d1fae5;
+  --rdp-accent-color: #4f46e5;
+  --rdp-accent-background-color: #e0e7ff;
   --rdp-day-width: 40px;
   --rdp-day-height: 40px;
   --rdp-day_button-width: 38px;
@@ -60,7 +65,7 @@ body {
   height: 28px;
   border-radius: 9999px;
   background: #fff;
-  border: 3px solid #047857;
+  border: 3px solid #4f46e5;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
   cursor: grab;
 }
@@ -70,15 +75,26 @@ body {
   height: 22px;
   border-radius: 9999px;
   background: #fff;
-  border: 3px solid #047857;
+  border: 3px solid #4f46e5;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
   cursor: grab;
 }
 .budget-slider input[type="range"]:focus-visible::-webkit-slider-thumb {
-  outline: 3px solid #6ee7b7;
+  outline: 3px solid #a5b4fc;
   outline-offset: 2px;
 }
 .budget-slider input[type="range"]:focus-visible::-moz-range-thumb {
-  outline: 3px solid #6ee7b7;
+  outline: 3px solid #a5b4fc;
   outline-offset: 2px;
+}
+
+/* The brand gradient (indigo -> cyan), for the best-suggestion banner and the hero. */
+.brand-gradient {
+  background-image: linear-gradient(135deg, #4f46e5 0%, #4338ca 45%, #0e7490 100%);
+}
+.brand-gradient-text {
+  background-image: linear-gradient(90deg, #4f46e5, #0891b2);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

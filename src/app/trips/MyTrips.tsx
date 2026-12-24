@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
-import { FormError, Loading, PageTitle } from "@/components/ui";
+import { Avatar, buttonClass, Card, FormError, Loading, PageTitle } from "@/components/ui";
 
 type TripRow = {
   id: string;
@@ -75,18 +75,15 @@ export function MyTrips() {
 
   return (
     <>
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <PageTitle>הטיולים שלי</PageTitle>
-        <Link
-          href="/trips/new"
-          className="inline-flex min-h-12 items-center justify-center rounded-full bg-emerald-700 px-8 font-semibold text-white hover:bg-emerald-800"
-        >
-          פותחים טיול
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <PageTitle sub="כל הטיולים שלך, גם הקודמים">הטיולים שלי</PageTitle>
+        <Link href="/trips/new" className={buttonClass("primary", "mb-8 px-8")}>
+          ✈ פותחים טיול
         </Link>
       </div>
 
       {pending > 0 && (
-        <Link href="/invitations" className="mb-6 block rounded-2xl bg-amber-50 px-5 py-4 font-medium text-amber-900 hover:bg-amber-100">
+        <Link href="/invitations" className="mb-6 flex min-h-14 items-center rounded-3xl border border-amber-300 bg-amber-50 px-5 py-4 font-semibold text-amber-900 transition hover:bg-amber-100">
           {pending === 1 ? "יש לך הזמנה אחת שמחכה לתשובה" : `יש לך ${pending} הזמנות שמחכות לתשובה`} ←
         </Link>
       )}
@@ -94,13 +91,15 @@ export function MyTrips() {
       <FormError>{error}</FormError>
       {!trips && !error && <Loading />}
       {trips && trips.length === 0 && (
-        <p className="text-stone-600">עוד אין טיולים. פותחים טיול חדש, או מחכים להזמנה מחברים.</p>
+        <Card className="text-center">
+          <p className="text-lg text-slate-700">עוד אין טיולים. פותחים טיול חדש, או מחכים להזמנה מחברים.</p>
+        </Card>
       )}
 
       <TripList trips={active} />
       {past.length > 0 && (
         <>
-          <h2 className="mb-3 mt-10 text-lg font-semibold text-stone-500">טיולים קודמים</h2>
+          <h2 className="mb-3 mt-10 text-lg font-bold text-slate-600">טיולים קודמים</h2>
           <TripList trips={past} />
         </>
       )}
@@ -111,17 +110,30 @@ export function MyTrips() {
 function TripList({ trips }: { trips: TripRow[] }) {
   if (trips.length === 0) return null;
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
+    <ul className="grid gap-4 md:grid-cols-2">
       {trips.map((t) => (
         <li key={t.id}>
-          <Link href={`/trips/${t.id}`} className="block h-full rounded-2xl border border-stone-200 bg-white p-5 hover:border-emerald-600">
-            <h3 className="text-lg font-bold">{t.name}</h3>
-            {t.initial_idea && <p className="mt-1 text-stone-700">{t.initial_idea}</p>}
-            <p className="mt-3 text-sm text-stone-500">
-              {t.isOrganizer ? "בארגון שלך" : `בארגון של ${t.organizer?.display_name ?? ""}`} · {STATUS_LABEL[t.status] ?? t.status}
+          <Link
+            href={`/trips/${t.id}`}
+            className="group flex h-full flex-col gap-3 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm shadow-slate-900/5 transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="text-xl font-bold text-slate-900 group-hover:text-indigo-700">{t.name}</h3>
+              <span
+                className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                  t.status === "decided" ? "bg-emerald-100 text-emerald-900" : "bg-indigo-100 text-indigo-900"
+                }`}
+              >
+                {STATUS_LABEL[t.status] ?? t.status}
+              </span>
+            </div>
+            {t.initial_idea && <p className="text-slate-700">{t.initial_idea}</p>}
+            <p className="mt-auto flex items-center gap-2 text-sm text-slate-500">
+              {t.organizer && <Avatar name={t.organizer.display_name} size="sm" />}
+              {t.isOrganizer ? "בארגון שלך" : `בארגון של ${t.organizer?.display_name ?? ""}`}
             </p>
             {!t.iFilled && t.status === "collecting" && (
-              <p className="mt-2 text-sm font-medium text-amber-800">עוד לא מילאת תאריכים ותקציב</p>
+              <p className="w-fit rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">עוד לא מילאת תאריכים ותקציב</p>
             )}
           </Link>
         </li>

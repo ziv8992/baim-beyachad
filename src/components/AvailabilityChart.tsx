@@ -59,7 +59,7 @@ export function AvailabilityChart({ rows }: { rows: AvailabilityRow[] }) {
 
   return (
     <figure className="flex flex-col gap-3">
-      <figcaption className="text-stone-700">
+      <figcaption className="text-slate-700">
         {top === filled.length ? (
           <>כולם ({top}) פנויים יחד ב-{bestRuns.map((r) => range(r.from, r.to)).join(", ")}</>
         ) : (
@@ -73,7 +73,7 @@ export function AvailabilityChart({ rows }: { rows: AvailabilityRow[] }) {
       <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[8rem_1fr]" aria-hidden>
         {/* Axis: first and last day, month starts in between. */}
         <span />
-        <div className="relative h-5 text-xs text-stone-500">
+        <div className="relative h-5 text-xs text-slate-500">
           <span className="absolute start-0">{shortDate(isoOf(first))}</span>
           {/* Month names, except next to the first/last date labels where they'd overlap. */}
           {ticks.filter((t) => at(t.day) > 12 && at(t.day) < 88).map((t) => (
@@ -85,7 +85,7 @@ export function AvailabilityChart({ rows }: { rows: AvailabilityRow[] }) {
         </div>
 
         <span className="text-sm font-semibold text-emerald-900">כמה פנויים</span>
-        <div className="relative h-7 overflow-hidden rounded-md bg-stone-100">
+        <div className="relative h-7 overflow-hidden rounded-md bg-slate-100">
           {runs
             .filter((r) => r.count > 0)
             .map((r) => (
@@ -112,7 +112,7 @@ export function AvailabilityChart({ rows }: { rows: AvailabilityRow[] }) {
         ))}
       </ul>
 
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-500" aria-hidden>
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500" aria-hidden>
         <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-5 rounded-sm bg-emerald-500" /> פנוי</span>
         <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-5 rounded-sm bg-emerald-800" /> כולם פנויים</span>
         <span>ככל שהשורה העליונה כהה יותר, יותר חברים פנויים</span>
@@ -135,9 +135,9 @@ function Row({
   return (
     <>
       <span className="truncate text-sm" title={row.name}>{row.name}</span>
-      <div className="relative h-6 rounded-md bg-stone-100">
+      <div className="relative h-6 rounded-md bg-slate-100">
         {ticks.map((t) => (
-          <div key={t.day} className="absolute inset-y-0 w-px bg-stone-300" style={{ insetInlineStart: `${at(t.day)}%` }} />
+          <div key={t.day} className="absolute inset-y-0 w-px bg-slate-300" style={{ insetInlineStart: `${at(t.day)}%` }} />
         ))}
         {row.windows.map((w) => {
           const from = dayNum(w.start);

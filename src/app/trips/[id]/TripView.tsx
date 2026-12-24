@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { formatDate, formatShekels } from "@/lib/validate";
 import { shortDate } from "@/lib/explain";
-import { Button, Card, FormError, Loading } from "@/components/ui";
+import { Avatar, AvatarStack, Button, Card, CardTitle, FormError, linkClass, Loading } from "@/components/ui";
 import { AvailabilityChart } from "@/components/AvailabilityChart";
 import { STATUS_LABEL } from "../MyTrips";
 import { ConstraintsForm } from "./ConstraintsForm";
@@ -159,7 +159,7 @@ export function TripView() {
     return (
       <Card>
         <p className="mb-4">הטיול לא נמצא, או שאין לך גישה אליו.</p>
-        <Link href="/trips" className="font-medium text-emerald-800 underline">חזרה לטיולים שלי</Link>
+        <Link href="/trips" className={linkClass}>חזרה לטיולים שלי</Link>
       </Card>
     );
   }
@@ -176,33 +176,53 @@ export function TripView() {
 
   return (
     <>
-      <header className="mb-8">
-        <p className="text-sm text-stone-500">
-          {isOrganizer ? "בארגון שלך" : `בארגון של ${trip.organizer?.display_name ?? ""}`} · {STATUS_LABEL[trip.status] ?? trip.status}
-        </p>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{trip.name}</h1>
-        {trip.initial_idea && <p className="mt-2 text-lg text-stone-700">{trip.initial_idea}</p>}
+      <header className="mb-8 flex flex-col gap-5 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm shadow-slate-900/5 sm:p-8 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+            <span>{isOrganizer ? "בארגון שלך" : `בארגון של ${trip.organizer?.display_name ?? ""}`}</span>
+            <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${trip.status === "decided" ? "bg-emerald-100 text-emerald-900" : "bg-indigo-100 text-indigo-900"}`}>
+              {STATUS_LABEL[trip.status] ?? trip.status}
+            </span>
+          </p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">{trip.name}</h1>
+          {trip.initial_idea && <p className="mt-2 text-lg text-slate-600">{trip.initial_idea}</p>}
+        </div>
+        {members.length > 0 && (
+          <div className="flex flex-col gap-2 md:items-end">
+            <AvatarStack people={members.map((m) => ({ id: m.user_id, name: m.profile?.display_name ?? "" }))} max={7} />
+            <div className="w-48">
+              <div className="h-2 overflow-hidden rounded-full bg-slate-200" aria-hidden>
+                <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${(filledCount / members.length) * 100}%` }} />
+              </div>
+              <p className="mt-1 text-sm font-semibold text-emerald-800">
+                {filledCount} מתוך {members.length} מילאו
+              </p>
+            </div>
+          </div>
+        )}
       </header>
 
       <FormError>{error}</FormError>
 
       {me && trip.chosen && (
-        <Card className="mb-6 border-2 border-emerald-600 bg-emerald-50">
-          <p className="text-sm font-semibold text-emerald-900">החבורה בחרה</p>
-          <p className="mt-1 text-2xl font-bold">
-            {trip.chosen.destination}, {trip.chosen.country} · {shortDate(trip.chosen.depart_date)}–{shortDate(trip.chosen.return_date)}
-          </p>
+        <div className="brand-gradient mb-8 flex flex-col gap-4 rounded-3xl p-6 text-white shadow-xl shadow-indigo-900/10 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <div>
+            <p className="inline-flex rounded-full bg-white/15 px-3 py-1 text-sm font-semibold ring-1 ring-white/30">✓ החבורה בחרה</p>
+            <p className="mt-2 text-2xl font-extrabold sm:text-3xl">
+              {trip.chosen.destination}, {trip.chosen.country} · {shortDate(trip.chosen.depart_date)}–{shortDate(trip.chosen.return_date)}
+            </p>
+          </div>
           <Link
             href={`/trips/${trip.id}/decision`}
-            className="mt-3 inline-flex min-h-12 items-center justify-center rounded-full bg-emerald-700 px-6 font-semibold text-white hover:bg-emerald-800"
+            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-white px-6 font-bold text-indigo-700 shadow-sm hover:bg-indigo-50"
           >
             למסך ההחלטה: מחיר עדכני והזמנה
           </Link>
-        </Card>
+        </div>
       )}
 
       {!me && myInvitationId && (
-        <Card className="mb-6 border-amber-300 bg-amber-50">
+        <Card tone="warning" className="mb-6">
           <p className="mb-4 font-medium">{trip.organizer?.display_name} הזמינ/ה אותך לטיול הזה.</p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button onClick={() => respond(true)}>מצטרף/ת</Button>
@@ -217,11 +237,11 @@ export function TripView() {
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr] lg:items-start">
         <div className="flex flex-col gap-6">
           {me && (
-            <Card className={me.filled_at ? "" : "border-2 border-emerald-600"}>
-              <h2 className="mb-3 text-xl font-bold">התאריכים והתקציב שלי</h2>
+            <Card className={me.filled_at ? "" : "border-2 border-indigo-500 ring-4 ring-indigo-100"}>
+              <CardTitle>התאריכים והתקציב שלי</CardTitle>
               {me.filled_at && !editing ? (
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="text-stone-700">
+                  <div className="text-slate-700">
                     <WindowList windows={me.windows} />
                     <p className="mt-2">{budgetRange(me)} לאדם</p>
                   </div>
@@ -247,28 +267,31 @@ export function TripView() {
 
           <Card>
             <div className="mb-4 flex items-baseline justify-between gap-3">
-              <h2 className="text-xl font-bold">מי בטיול</h2>
+              <CardTitle className="mb-0">מי בטיול</CardTitle>
               <span className="text-lg font-semibold text-emerald-800" aria-live="polite">
                 {filledCount} מתוך {members.length} מילאו
               </span>
             </div>
-            <ul className="divide-y divide-stone-100">
+            <ul className="divide-y divide-slate-100">
               {members.map((m) => (
                 <li key={m.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between">
-                  <span className="font-medium">
-                    {m.profile?.display_name}
-                    <span className="ms-2 text-sm text-stone-500" dir="ltr">@{m.profile?.username}</span>
-                    {m.user_id === trip.organizer_id && (
-                      <span className="ms-2 rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">מארגנ/ת</span>
-                    )}
+                  <span className="flex items-center gap-3 font-semibold text-slate-900">
+                    <Avatar id={m.user_id} name={m.profile?.display_name ?? ""} />
+                    <span>
+                      {m.profile?.display_name}
+                      <span className="ms-2 text-sm font-normal text-slate-500" dir="ltr">@{m.profile?.username}</span>
+                      {m.user_id === trip.organizer_id && (
+                        <span className="ms-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-900">מארגנ/ת</span>
+                      )}
+                    </span>
                   </span>
                   {m.filled_at ? (
-                    <div className="text-sm text-emerald-800">
+                    <div className="text-sm text-emerald-800 sm:text-end">
                       <p>✓ {budgetRange(m)}</p>
                       <WindowList windows={m.windows} />
                     </div>
                   ) : (
-                    <span className="text-sm text-amber-800">עוד לא מילא/ה</span>
+                    <span className="w-fit rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900">עוד לא מילא/ה</span>
                   )}
                 </li>
               ))}
@@ -277,7 +300,7 @@ export function TripView() {
 
           {filledCount > 0 && (
             <Card>
-              <h2 className="mb-3 text-xl font-bold">מתי כולם פנויים</h2>
+              <CardTitle>מתי כולם פנויים</CardTitle>
               <AvailabilityChart
                 rows={members.map((m) => ({
                   id: m.id,

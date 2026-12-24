@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
-import { Card, FormError, Loading, PageTitle } from "@/components/ui";
+import { Avatar, Card, FormError, Loading, PageTitle } from "@/components/ui";
 
 type Invitation = {
   id: string;
@@ -70,18 +70,25 @@ export function MyInvitations() {
 
   return (
     <>
-      <PageTitle>הזמנות שלי</PageTitle>
+      <PageTitle sub="טיולים שחברים הזמינו אותך אליהם">הזמנות שלי</PageTitle>
       <FormError>{error}</FormError>
-      {notice && <p className="mb-4 rounded-xl bg-stone-100 px-4 py-3 text-stone-700">{notice}</p>}
+      {notice && <p className="mb-4 rounded-2xl bg-slate-100 px-4 py-3 text-slate-700">{notice}</p>}
       {!items && !error && <Loading />}
-      {items && items.length === 0 && <p className="text-stone-600">אין הזמנות שמחכות לתשובה.</p>}
-      <ul className="flex flex-col gap-3">
+      {items && items.length === 0 && (
+        <Card className="text-center">
+          <p className="text-lg text-slate-700">אין הזמנות שמחכות לתשובה.</p>
+        </Card>
+      )}
+      <ul className="grid gap-4 md:grid-cols-2">
         {items?.map((inv) => (
           <li key={inv.id}>
             <Card>
-              <p className="text-stone-600">{inv.inviter?.display_name} הזמינ/ה אותך לטיול</p>
-              <h2 className="mt-1 text-xl font-bold">{inv.trip?.name}</h2>
-              {inv.trip?.initial_idea && <p className="mt-1 text-stone-700">{inv.trip.initial_idea}</p>}
+              <p className="flex items-center gap-2 text-slate-600">
+                {inv.inviter && <Avatar name={inv.inviter.display_name} size="sm" />}
+                {inv.inviter?.display_name} הזמינ/ה אותך לטיול
+              </p>
+              <h2 className="mt-3 text-2xl font-extrabold text-slate-900">{inv.trip?.name}</h2>
+              {inv.trip?.initial_idea && <p className="mt-1 text-slate-700">{inv.trip.initial_idea}</p>}
               <div className="mt-5 flex gap-4">
                 <button
                   type="button"
@@ -89,7 +96,7 @@ export function MyInvitations() {
                   title="מצטרף"
                   onClick={() => respond(inv, true)}
                   disabled={busyId === inv.id}
-                  className="flex size-14 items-center justify-center rounded-full bg-emerald-600 text-2xl font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                  className="flex size-14 items-center justify-center rounded-full bg-emerald-700 text-2xl font-bold text-white shadow-sm shadow-emerald-700/30 transition hover:bg-emerald-800 disabled:opacity-50"
                 >
                   <span aria-hidden="true">✓</span>
                 </button>
@@ -99,7 +106,7 @@ export function MyInvitations() {
                   title="לא הפעם"
                   onClick={() => respond(inv, false)}
                   disabled={busyId === inv.id}
-                  className="flex size-14 items-center justify-center rounded-full bg-red-600 text-2xl font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
+                  className="flex size-14 items-center justify-center rounded-full border-2 border-red-600 bg-white text-2xl font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
                 >
                   <span aria-hidden="true">✗</span>
                 </button>

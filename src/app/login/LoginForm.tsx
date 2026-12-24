@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { db, isSupabaseConfigured } from "@/lib/supabase";
 import { checkSignIn, checkSignUp, hasErrors, type Errors } from "@/lib/validate";
-import { Button, Card, Field, FormError, PageTitle } from "@/components/ui";
+import { Button, Card, Field, FormError, Logo } from "@/components/ui";
 
 type Mode = "signin" | "signup";
 type FieldName = "email" | "password" | "username" | "displayName";
@@ -85,8 +85,11 @@ export function LoginForm() {
 
   return (
     <>
-      <PageTitle>{mode === "signup" ? "הרשמה" : "התחברות"}</PageTitle>
-      <div className="mb-5 grid grid-cols-2 gap-2" role="tablist">
+      <div className="mb-6 flex flex-col items-center gap-4 text-center">
+        <Logo size="lg" />
+        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{mode === "signup" ? "הרשמה" : "התחברות"}</h1>
+      </div>
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-full bg-slate-200/70 p-1" role="tablist">
         {(["signin", "signup"] as const).map((m) => (
           <button
             key={m}
@@ -98,8 +101,8 @@ export function LoginForm() {
               setErrors({});
               setFormError("");
             }}
-            className={`min-h-12 rounded-full font-semibold ${
-              mode === m ? "bg-stone-900 text-white" : "border border-stone-300 bg-white"
+            className={`min-h-12 rounded-full font-semibold transition ${
+              mode === m ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600 hover:text-slate-900"
             }`}
           >
             {m === "signin" ? "יש לי חשבון" : "חשבון חדש"}

@@ -27,16 +27,16 @@ export function BudgetSlider({ min, max, onChange, floor = 500, ceiling = 10_000
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3 text-lg font-bold text-emerald-900" aria-hidden>
+      <div className="flex items-baseline justify-between gap-3 text-lg font-bold text-indigo-900" aria-hidden>
         <span>{formatShekels(min)}</span>
-        <span className="text-sm font-normal text-stone-500">עד</span>
+        <span className="text-sm font-normal text-slate-500">עד</span>
         <span>{formatShekels(max)}</span>
       </div>
 
       <div className="budget-slider relative h-12">
-        <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-stone-200" />
+        <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-slate-200" />
         <div
-          className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-emerald-600"
+          className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-indigo-600"
           style={{ insetInlineStart: `${pct(min)}%`, insetInlineEnd: `${100 - pct(max)}%` }}
         />
         <input
@@ -65,11 +65,11 @@ export function BudgetSlider({ min, max, onChange, floor = 500, ceiling = 10_000
         />
       </div>
 
-      <div className="flex justify-between text-xs text-stone-500" aria-hidden>
+      <div className="flex justify-between text-xs text-slate-500" aria-hidden>
         <span>{formatShekels(lo)}</span>
         <span>{formatShekels(hi)}</span>
       </div>
-      {hint && !error && <p id="budget-hint" className="text-sm text-stone-500">{hint}</p>}
+      {hint && !error && <p id="budget-hint" className="text-sm text-slate-500">{hint}</p>}
       {error && <p id="budget-error" className="text-sm font-medium text-red-700">{error}</p>}
     </div>
   );

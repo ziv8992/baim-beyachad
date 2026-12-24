@@ -7,7 +7,7 @@ import type { Decision, FlightLegInfo } from "@/lib/decision-types";
 import { checkedAtText, formatShekels, israelDate, israelTime, joinNames, shortDate } from "@/lib/explain";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
-import { Button, Card, FormError, Loading } from "@/components/ui";
+import { Button, buttonClass, Card, CardTitle, FormError, linkClass, Loading } from "@/components/ui";
 import { Badge, InButton, PeopleLine } from "@/components/suggestions";
 
 async function token() {
@@ -103,7 +103,7 @@ export function DecisionView() {
     return (
       <Card>
         <Loading />
-        <p className="mt-2 text-sm text-stone-500">בודקים את המחיר עכשיו, זה לוקח כמה שניות.</p>
+        <p className="mt-2 text-sm text-slate-500">בודקים את המחיר עכשיו, זה לוקח כמה שניות.</p>
       </Card>
     );
   }
@@ -111,13 +111,13 @@ export function DecisionView() {
     return (
       <Card>
         <p className="mb-4">לא הצלחנו לטעון את מסך ההחלטה. אולי אין לך גישה לטיול הזה.</p>
-        <Link href="/trips" className="font-medium text-emerald-800 underline">חזרה לטיולים שלי</Link>
+        <Link href="/trips" className={linkClass}>חזרה לטיולים שלי</Link>
       </Card>
     );
   }
 
   const back = (
-    <Link href={`/trips/${id}`} className="font-medium text-emerald-800 underline">
+    <Link href={`/trips/${id}`} className={linkClass}>
       חזרה לדף הטיול
     </Link>
   );
@@ -126,7 +126,7 @@ export function DecisionView() {
     return (
       <Card>
         <h1 className="mb-2 text-2xl font-bold">{decision.tripName}</h1>
-        <p className="mb-4 text-stone-700">עוד לא נבחרה חבילה. המארגנ/ת בוחר/ת אותה מלוח ההצעות.</p>
+        <p className="mb-4 text-slate-700">עוד לא נבחרה חבילה. המארגנ/ת בוחר/ת אותה מלוח ההצעות.</p>
         {back}
       </Card>
     );
@@ -189,61 +189,67 @@ export function DecisionView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <p className="text-sm text-stone-500">{decision.tripName} · ההחלטה</p>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">
-          {c.destination}, {c.country}
-        </h1>
-        <p className="mt-1 text-lg text-stone-700">
-          {dates} · {c.nights} לילות
-        </p>
-        <p className="mt-2 font-bold text-emerald-800">
-          מתאים ל-{c.fits.length} מתוך {c.filledCount}
-        </p>
+      <header className="brand-gradient overflow-hidden rounded-3xl text-white shadow-xl shadow-indigo-900/10">
+        <div className="flex flex-col gap-6 p-6 sm:p-8">
+          <div>
+            <p className="inline-flex rounded-full bg-white/15 px-3 py-1 text-sm font-semibold ring-1 ring-white/30">
+              {decision.tripName} · ההחלטה
+            </p>
+            <h1 className="mt-3 text-4xl font-extrabold tracking-tight sm:text-5xl">
+              {c.destination}, {c.country}
+            </h1>
+            <p className="mt-1 text-lg text-white/90">
+              {dates} · {c.nights} לילות
+            </p>
+            <p className="mt-3 inline-flex rounded-full bg-white px-4 py-1.5 font-bold text-emerald-800">
+              ✓ מתאים ל-{c.fits.length} מתוך {c.filledCount}
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-white/10 p-5 ring-1 ring-white/25">
+            <h2 className="sr-only">המחיר</h2>
+            {c.table.isTest && <Badge tone="amber">חבילת בדיקה: מחיר לדוגמה בלבד</Badge>}
+            {live.status === "failed" ? (
+              <div className="flex flex-col gap-1">
+                <p className="font-semibold text-amber-200">לא הצלחנו לבדוק את המחיר עכשיו.</p>
+                <p>
+                  מחיר מהטבלה: בערך <span className="text-3xl font-extrabold">{formatShekels(c.table.price)}</span> לאדם, טיסה ומלון
+                </p>
+                <p className="text-sm text-white/90">{checkedWhen(c.table.checkedAt)}. המחיר המחייב יופיע באתר ההזמנה.</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1">
+                <p>
+                  בערך <span className="text-4xl font-extrabold tracking-tight">{formatShekels(c.price)}</span> לאדם, טיסה ומלון
+                </p>
+                <p className="text-sm text-white/90">
+                  {checkedWhen(live.checkedAt)}. המחיר המחייב יופיע באתר ההזמנה.
+                </p>
+                <ul className="mt-3 grid gap-1 text-sm text-white/90 sm:grid-cols-2">
+                  <li>
+                    ✈ טיסה הלוך-חזור: בערך {formatShekels(live.flight ?? c.table.flight)}
+                    {live.flight === null && ` (לא נבדק עכשיו: מהטבלה, ${checkedWhen(c.table.checkedAt)})`}
+                  </li>
+                  <li>
+                    🏨 מלון, לאדם בחדר זוגי: בערך {formatShekels(live.hotel ?? c.table.hotel)}
+                    {live.hotel === null && ` (לא נבדק עכשיו: מהטבלה, ${checkedWhen(c.table.checkedAt)})`}
+                  </li>
+                </ul>
+                {diff !== 0 && (
+                  <p className="mt-2 text-sm text-white/90">
+                    {diff > 0 ? `עלה בערך ב-${formatShekels(diff)}` : `ירד בערך ב-${formatShekels(-diff)}`} מאז הבדיקה הקודמת ({checkedWhen(c.table.checkedAt)}).
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       </header>
 
       <FormError>{error}</FormError>
 
-      <Card className="border-2 border-emerald-600">
-        <h2 className="sr-only">המחיר</h2>
-        {c.table.isTest && <Badge tone="amber">חבילת בדיקה: מחיר לדוגמה בלבד</Badge>}
-        {live.status === "failed" ? (
-          <div className="flex flex-col gap-1 text-stone-700">
-            <p className="font-medium text-amber-800">לא הצלחנו לבדוק את המחיר עכשיו.</p>
-            <p>
-              מחיר מהטבלה: בערך <span className="text-2xl font-bold">{formatShekels(c.table.price)}</span> לאדם, טיסה ומלון
-            </p>
-            <p className="text-sm text-stone-500">{checkedWhen(c.table.checkedAt)}. המחיר המחייב יופיע באתר ההזמנה.</p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1 text-stone-700">
-            <p>
-              בערך <span className="text-3xl font-bold">{formatShekels(c.price)}</span> לאדם, טיסה ומלון
-            </p>
-            <p className="text-sm text-stone-500">
-              {checkedWhen(live.checkedAt)}. המחיר המחייב יופיע באתר ההזמנה.
-            </p>
-            <ul className="mt-2 text-sm text-stone-600">
-              <li>
-                טיסה הלוך-חזור: בערך {formatShekels(live.flight ?? c.table.flight)}
-                {live.flight === null && ` (לא נבדק עכשיו: מהטבלה, ${checkedWhen(c.table.checkedAt)})`}
-              </li>
-              <li>
-                מלון, לאדם בחדר זוגי: בערך {formatShekels(live.hotel ?? c.table.hotel)}
-                {live.hotel === null && ` (לא נבדק עכשיו: מהטבלה, ${checkedWhen(c.table.checkedAt)})`}
-              </li>
-            </ul>
-            {diff !== 0 && (
-              <p className="mt-1 text-sm text-stone-600">
-                {diff > 0 ? `עלה בערך ב-${formatShekels(diff)}` : `ירד בערך ב-${formatShekels(-diff)}`} מאז הבדיקה הקודמת ({checkedWhen(c.table.checkedAt)}).
-              </p>
-            )}
-          </div>
-        )}
-      </Card>
-
       {rose.length > 0 && (
-        <Card className="border-amber-300 bg-amber-50">
+        <Card tone="warning">
           <h2 className="mb-2 text-lg font-bold text-amber-900">המחיר עלה מעל התקציב של {joinNames(rose.map((o) => o.name))}</h2>
           <ul className="mb-3 text-amber-900">
             {rose.map((o) => (
@@ -253,12 +259,12 @@ export function DecisionView() {
             ))}
           </ul>
           {c.alternative ? (
-            <div className="rounded-xl bg-white p-4">
-              <p className="text-sm font-semibold text-stone-500">החלופה הבאה</p>
+            <div className="rounded-2xl border border-amber-200 bg-white p-5">
+              <p className="text-sm font-semibold text-slate-500">החלופה הבאה</p>
               <p className="text-lg font-bold">
                 {c.alternative.destination}, {c.alternative.country} · {shortDate(c.alternative.departDate)}–{shortDate(c.alternative.returnDate)}
               </p>
-              <p className="text-stone-700">
+              <p className="text-slate-700">
                 בערך {formatShekels(c.alternative.price)} לאדם (מחיר מהטבלה, {checkedWhen(c.alternative.checkedAt)}) · מתאים ל-
                 {c.alternative.fitsCount} מתוך {c.filledCount}
               </p>
@@ -275,7 +281,7 @@ export function DecisionView() {
                   לעבור לחלופה הזו
                 </Button>
               ) : (
-                <p className="mt-2 text-sm text-stone-500">המארגנ/ת יכול/ה לעבור לחלופה הזו.</p>
+                <p className="mt-2 text-sm text-slate-500">המארגנ/ת יכול/ה לעבור לחלופה הזו.</p>
               )}
             </div>
           ) : (
@@ -285,8 +291,8 @@ export function DecisionView() {
       )}
 
       <Card>
-        <h2 className="mb-3 text-xl font-bold">הטיסה והמלון</h2>
-        <div className="flex flex-col gap-2 text-stone-700">
+        <CardTitle>הטיסה והמלון</CardTitle>
+        <div className="flex flex-col gap-2 text-slate-700">
           {live.flightInfo ? (
             <>
               <FlightLine label="הלוך" leg={live.flightInfo.outbound} />
@@ -309,13 +315,13 @@ export function DecisionView() {
               href={c.hotelLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-12 items-center justify-center rounded-full bg-emerald-700 px-6 font-semibold text-white hover:bg-emerald-800"
+              className={buttonClass("primary")}
             >
               להזמנת המלון
             </a>
           )}
         </div>
-        <p className="mt-2 text-sm text-stone-500">נפתח באתר ההזמנה. המחיר שמופיע שם הוא הקובע.</p>
+        <p className="mt-2 text-sm text-slate-500">נפתח באתר ההזמנה. המחיר שמופיע שם הוא הקובע.</p>
       </Card>
 
       <Card>
@@ -327,7 +333,7 @@ export function DecisionView() {
           href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-4 flex min-h-12 items-center justify-center rounded-full border-2 border-emerald-700 px-6 font-semibold text-emerald-800 hover:bg-emerald-50"
+          className={buttonClass("success", "mt-4 w-full")}
         >
           שיתוף ההחלטה בוואטסאפ
         </a>
