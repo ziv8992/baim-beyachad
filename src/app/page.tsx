@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 // Home page. The scenario board here is a static example only:
 // no real packages, and deliberately no prices (real prices always come
 // from the packages table or an API, with the time they were checked).
@@ -105,15 +107,15 @@ export default function Home() {
             באים ביחד
           </h1>
           <p className="mx-auto max-w-xl text-lg text-stone-700 lg:mx-0 lg:text-xl">
-            שולחים קישור לקבוצה, כל אחד ממלא מתי הוא יכול וכמה הוא מוכן להוציא, ורואים איזה טיול
+            מזמינים את החברים לטיול, כל אחד ממלא מתי הוא יכול וכמה הוא מוכן להוציא, ורואים איזה טיול
             מתאים להכי הרבה חברים.
           </p>
-          <button
-            type="button"
-            className="mt-6 min-h-14 w-full rounded-full bg-emerald-700 px-10 text-lg font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:bg-emerald-900 sm:w-auto"
+          <Link
+            href="/trips/new"
+            className="mt-6 inline-flex min-h-14 w-full items-center justify-center rounded-full bg-emerald-700 px-10 text-lg font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:bg-emerald-900 sm:w-auto"
           >
             פותחים טיול
-          </button>
+          </Link>
         </header>
 
         <section aria-labelledby="example-title">

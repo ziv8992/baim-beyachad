@@ -1,0 +1,211 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/auth";
+import { db } from "@/lib/supabase";
+import { formatDate, formatShekels } from "@/lib/validate";
+import { Button, Card, FormError, Loading } from "@/components/ui";
+import { STATUS_LABEL } from "../MyTrips";
+import { ConstraintsForm } from "./ConstraintsForm";
+import { InvitePanel } from "./InvitePanel";
+
+type Trip = {
+  id: string;
+  name: string;
+  initial_idea: string | null;
+  status: string;
+  organizer_id: string;
+  organizer: { display_name: string } | null;
+};
+
+export type Member = {
+  id: string;
+  user_id: string;
+  available_from: string | null;
+  available_to: string | null;
+  max_budget: number | null;
+  filled_at: string | null;
+  profile: { display_name: string; username: string } | null;
+};
+
+async function fetchMembers(tripId: string): Promise<Member[]> {
+  const { data } = await db()
+    .from("members")
+    .select("id, user_id, available_from, available_to, max_budget, filled_at, profile:profiles!members_user_id_fkey(display_name, username)")
+    .eq("trip_id", tripId)
+    .order("created_at");
+  return data ?? [];
+}
+
+/** Trip, members, and my pending invitation to it (if I was invited but haven't answered). */
+async function fetchTripPage(tripId: string, userId: string) {
+  const client = db();
+  const { data: trip } = await client
+    .from("trips")
+    .select("id, name, initial_idea, status, organizer_id, organizer:profiles!trips_organizer_id_fkey(display_name)")
+    .eq("id", tripId)
+    .maybeSingle();
+  if (!trip) return { trip: null, members: [], invitationId: null };
+  const [members, { data: inv }] = await Promise.all([
+    fetchMembers(tripId),
+    client.from("invitations").select("id").eq("trip_id", tripId).eq("invited_user", userId).eq("status", "pending").maybeSingle(),
+  ]);
+  return { trip, members, invitationId: inv?.id ?? null };
+}
+
+/** The shared trip page. Live: the member list updates through Supabase Realtime. */
+export function TripView() {
+  const { id } = useParams<{ id: string }>();
+  const { profile } = useAuth();
+  const router = useRouter();
+  const [trip, setTrip] = useState<Trip | null | undefined>(undefined);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [myInvitationId, setMyInvitationId] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState("");
+
+  // Bumped after joining, to load the page again as a member.
+  const [reloadKey, setReloadKey] = useState(0);
+  const userId = profile?.id;
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    fetchTripPage(id, userId).then((page) => {
+      if (!active) return;
+      setTrip(page.trip);
+      setMembers(page.members);
+      setMyInvitationId(page.invitationId);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id, userId, reloadKey]);
+
+  // Realtime: someone joins or fills in -> reload the list.
+  useEffect(() => {
+    const client = db();
+    const channel = client
+      .channel(`trip-members-${id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "members", filter: `trip_id=eq.${id}` }, () => {
+        fetchMembers(id).then(setMembers);
+      })
+      .subscribe();
+    return () => {
+      client.removeChannel(channel);
+    };
+  }, [id]);
+
+  async function respond(accept: boolean) {
+    if (!myInvitationId) return;
+    setError("");
+    const { error } = await db().rpc("respond_to_invitation", { p_invitation_id: myInvitationId, p_accept: accept });
+    if (error) {
+      setError("לא הצלחנו לעדכן את ההזמנה. נסו לרענן.");
+      return;
+    }
+    if (accept) setReloadKey((k) => k + 1);
+    else router.push("/invitations");
+  }
+
+  if (trip === undefined || !profile) return <Loading />;
+  if (trip === null) {
+    return (
+      <Card>
+        <p className="mb-4">הטיול לא נמצא, או שאין לך גישה אליו.</p>
+        <Link href="/trips" className="font-medium text-emerald-800 underline">חזרה לטיולים שלי</Link>
+      </Card>
+    );
+  }
+
+  const isOrganizer = trip.organizer_id === profile.id;
+  const me = members.find((m) => m.user_id === profile.id);
+  const filledCount = members.filter((m) => m.filled_at).length;
+
+  return (
+    <>
+      <header className="mb-8">
+        <p className="text-sm text-stone-500">
+          {isOrganizer ? "בארגון שלך" : `בארגון של ${trip.organizer?.display_name ?? ""}`} · {STATUS_LABEL[trip.status] ?? trip.status}
+        </p>
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{trip.name}</h1>
+        {trip.initial_idea && <p className="mt-2 text-lg text-stone-700">{trip.initial_idea}</p>}
+      </header>
+
+      <FormError>{error}</FormError>
+
+      {!me && myInvitationId && (
+        <Card className="mb-6 border-amber-300 bg-amber-50">
+          <p className="mb-4 font-medium">{trip.organizer?.display_name} הזמינ/ה אותך לטיול הזה.</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button onClick={() => respond(true)}>מצטרף/ת</Button>
+            <Button variant="secondary" onClick={() => respond(false)}>לא הפעם</Button>
+          </div>
+        </Card>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[3fr_2fr] lg:items-start">
+        <div className="flex flex-col gap-6">
+          {me && (
+            <Card className={me.filled_at ? "" : "border-2 border-emerald-600"}>
+              <h2 className="mb-3 text-xl font-bold">התאריכים והתקציב שלי</h2>
+              {me.filled_at && !editing ? (
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-stone-700">
+                    {formatDate(me.available_from!)} עד {formatDate(me.available_to!)} · עד {formatShekels(me.max_budget!)} לאדם
+                  </p>
+                  <Button variant="secondary" onClick={() => setEditing(true)}>עריכה</Button>
+                </div>
+              ) : (
+                <ConstraintsForm
+                  tripId={trip.id}
+                  userId={profile.id}
+                  initial={{ from: me.available_from, to: me.available_to, budget: me.max_budget }}
+                  onSaved={() => {
+                    setEditing(false);
+                    fetchMembers(trip.id).then(setMembers);
+                  }}
+                  onCancel={me.filled_at ? () => setEditing(false) : undefined}
+                />
+              )}
+            </Card>
+          )}
+
+          <Card>
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <h2 className="text-xl font-bold">מי בטיול</h2>
+              <span className="text-lg font-semibold text-emerald-800" aria-live="polite">
+                {filledCount} מתוך {members.length} מילאו
+              </span>
+            </div>
+            <ul className="divide-y divide-stone-100">
+              {members.map((m) => (
+                <li key={m.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="font-medium">
+                    {m.profile?.display_name}
+                    <span className="ms-2 text-sm text-stone-500" dir="ltr">@{m.profile?.username}</span>
+                    {m.user_id === trip.organizer_id && (
+                      <span className="ms-2 rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">מארגנ/ת</span>
+                    )}
+                  </span>
+                  {m.filled_at ? (
+                    <span className="text-sm text-emerald-800">
+                      ✓ {formatDate(m.available_from!)}–{formatDate(m.available_to!)} · עד {formatShekels(m.max_budget!)}
+                    </span>
+                  ) : (
+                    <span className="text-sm text-amber-800">עוד לא מילא/ה</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm text-stone-500">לוח ההצעות יגיע בשלב הבא.</p>
+          </Card>
+        </div>
+
+        {isOrganizer && <InvitePanel tripId={trip.id} tripName={trip.name} members={members} organizerId={profile.id} />}
+      </div>
+    </>
+  );
+}
